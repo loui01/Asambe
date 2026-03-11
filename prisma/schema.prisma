@@ -1,0 +1,140 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  passenger
+  driver
+}
+
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum RideStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum BookingStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  AUTHORIZED
+  CAPTURED
+  REFUNDED
+  FAILED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  name      String
+  email     String   @unique
+  phone     String   @unique
+  password  String   // hashed password
+  role      Role
+
+  driverProfile    DriverProfile?
+  passengerProfile PassengerProfile?
+  rides            Ride[]       @relation("DriverRides")
+  bookings         Booking[]    @relation("PassengerBookings")
+}
+
+model DriverProfile {
+  id                  String             @id @default(cuid())
+  user                User               @relation(fields: [userId], references: [id])
+  userId              String             @unique
+  licenseNumber       String
+  vehicleMakeModel    String
+  vehicleRegistration String
+  profilePhotoUrl     String?
+  vehiclePhotoUrl     String?
+  licenseDiskUrl      String?
+  insuranceDocumentUrl String?
+  idDocumentUrl       String?
+  selfieWithIdUrl     String?
+  verificationStatus  VerificationStatus @default(PENDING)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+}
+
+model PassengerProfile {
+  id                 String             @id @default(cuid())
+  user               User               @relation(fields: [userId], references: [id])
+  userId             String             @unique
+  idNumber           String?
+  idDocumentUrl      String?
+   profilePhotoUrl    String?
+   selfieWithIdUrl    String?
+  verificationStatus VerificationStatus @default(PENDING)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+}
+
+model Ride {
+  id                  String     @id @default(cuid())
+  driver              User       @relation("DriverRides", fields: [driverId], references: [id])
+  driverId            String
+  pickupAddress       String
+  pickupLat           Float
+  pickupLng           Float
+  destinationAddress  String
+  destinationLat      Float
+  destinationLng      Float
+  departureAt         DateTime
+  availableSeats      Int
+  pricePerSeatCents   Int
+  status              RideStatus @default(SCHEDULED)
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+
+  bookings            Booking[]
+}
+
+model Booking {
+  id            String        @id @default(cuid())
+  ride          Ride          @relation(fields: [rideId], references: [id])
+  rideId        String
+  passenger     User          @relation("PassengerBookings", fields: [passengerId], references: [id])
+  passengerId   String
+  seatsCount    Int
+  status        BookingStatus @default(PENDING)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  payment       Payment?
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  booking           Booking       @relation(fields: [bookingId], references: [id])
+  bookingId         String        @unique
+  amountTotalCents  Int
+  platformFeePct    Int
+  platformFeeCents  Int
+  driverPayoutCents Int
+  providerRef       String?
+  status            PaymentStatus @default(PENDING)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+}
+
+

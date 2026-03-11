@@ -9,7 +9,12 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1005.0",
+    "@prisma/client": "^5.22.0",
+    "@vercel/blob": "^2.3.1",
+    "bcryptjs": "^3.0.3",
     "next": "16.1.6",
+    "prisma": "^5.22.0",
     "react": "19.2.3",
     "react-dom": "19.2.3"
   },
